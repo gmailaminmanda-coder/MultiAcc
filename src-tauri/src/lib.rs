@@ -116,27 +116,30 @@ async fn open_account(
         .center()
         .data_directory(profile_dir)
         .on_download(move |_webview, event| {
-            if let DownloadEvent::Requested { url, destination } = event {
-                let file_name = url
-                    .path_segments()
-                    .and_then(|mut s| s.next_back())
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or("download")
-                    .to_string();
-                *destination = account_downloads.join(file_name);
-            }
-            if let DownloadEvent::Finished { path, success, .. } = event {
-                if success {
-                    if let Some(path) = path {
-                        let _ = app_for_download.emit(
-                            "multiacc://download-finished",
-                            serde_json::json!({
-                                "accountId": account_id_for_download,
-                                "path": path.to_string_lossy(),
-                            }),
-                        );
+            match event {
+                DownloadEvent::Requested { url, destination } => {
+                    let file_name = url
+                        .path_segments()
+                        .and_then(|mut s| s.next_back())
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or("download")
+                        .to_string();
+                    *destination = account_downloads.join(file_name);
+                }
+                DownloadEvent::Finished { path, success, .. } => {
+                    if success {
+                        if let Some(path) = path {
+                            let _ = app_for_download.emit(
+                                "multiacc://download-finished",
+                                serde_json::json!({
+                                    "accountId": account_id_for_download,
+                                    "path": path.to_string_lossy(),
+                                }),
+                            );
+                        }
                     }
                 }
+                _ => {}
             }
             true
         })
